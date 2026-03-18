@@ -1,10 +1,10 @@
 import Std.Internal.Async.TCP
 import LeanTodoServer.Http
 import LeanTodoServer.Todo
-import LeanTodoServer.Json
 
 open Std.Internal.IO.Async.TCP.Socket (Server Client)
 open Std.Net (SocketAddress IPv4Addr)
+open Lean (Json toJson)
 
 namespace LeanTodoServer
 
@@ -38,8 +38,8 @@ private def route (req : HttpRequest) (store : IO.Ref TodoStore) : IO HttpRespon
   match req.method, segments with
   | "GET", ["", "todos"] =>
     let s ← store.get
-    let todos := s.todos.map Todo.toJson
-    return HttpResponse.ok (JsonValue.arr todos).toJsonString
+    let todos := s.todos.map fun t => toJson t
+    return HttpResponse.ok (Json.arr todos).compress
   | "GET", ["", "todos", idStr] =>
     match idStr.toNat? with
     | none => return HttpResponse.badRequest
@@ -47,33 +47,33 @@ private def route (req : HttpRequest) (store : IO.Ref TodoStore) : IO HttpRespon
       let s ← store.get
       match s.get id with
       | none => return HttpResponse.notFound
-      | some t => return HttpResponse.ok t.toJson.toJsonString
+      | some t => return HttpResponse.ok (toJson t).compress
   | "POST", ["", "todos"] =>
-    match JsonValue.parse req.body with
-    | none => return HttpResponse.badRequest "{\"error\": \"Invalid JSON\"}"
-    | some json =>
-      match json.getField? "title" >>= JsonValue.getStr? with
-      | none => return HttpResponse.badRequest "{\"error\": \"Missing title\"}"
-      | some title =>
+    match Json.parse req.body with
+    | .error _ => return HttpResponse.badRequest "{\"error\": \"Invalid JSON\"}"
+    | .ok json =>
+      match json.getObjVal? "title" >>= Json.getStr? with
+      | .error _ => return HttpResponse.badRequest "{\"error\": \"Missing title\"}"
+      | .ok title =>
         let s ← store.get
         let (s', todo) := s.create title
         store.set s'
-        return HttpResponse.created todo.toJson.toJsonString
+        return HttpResponse.created (toJson todo).compress
   | "PUT", ["", "todos", idStr] =>
     match idStr.toNat? with
     | none => return HttpResponse.badRequest
     | some id =>
-      match JsonValue.parse req.body with
-      | none => return HttpResponse.badRequest "{\"error\": \"Invalid JSON\"}"
-      | some json =>
-        let title := json.getField? "title" >>= JsonValue.getStr?
-        let completed := json.getField? "completed" >>= JsonValue.getBool?
+      match Json.parse req.body with
+      | .error _ => return HttpResponse.badRequest "{\"error\": \"Invalid JSON\"}"
+      | .ok json =>
+        let title := (json.getObjVal? "title" >>= Json.getStr?).toOption
+        let completed := (json.getObjVal? "completed" >>= Json.getBool?).toOption
         let s ← store.get
         let (s', result) := s.update id title completed
         store.set s'
         match result with
         | none => return HttpResponse.notFound
-        | some t => return HttpResponse.ok t.toJson.toJsonString
+        | some t => return HttpResponse.ok (toJson t).compress
   | "DELETE", ["", "todos", idStr] =>
     match idStr.toNat? with
     | none => return HttpResponse.badRequest

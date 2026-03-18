@@ -1,8 +1,8 @@
 namespace LeanTodoServer
 
-/-- Convert a ByteArray to a String (byte-by-byte, correct for ASCII). -/
+/-- Convert a ByteArray to a String (proper UTF-8 decoding). -/
 def decodeBytes (bytes : ByteArray) : String :=
-  bytes.data.foldl (fun s b => s.push (Char.ofNat b.toNat)) ""
+  String.fromUTF8! bytes
 
 /-- An HTTP request. -/
 structure HttpRequest where

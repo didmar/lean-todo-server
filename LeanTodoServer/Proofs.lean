@@ -1,7 +1,8 @@
 import LeanTodoServer.Todo
-import LeanTodoServer.Json
 
 namespace LeanTodoServer
+
+open Lean (Json)
 
 /-- A well-formed store has all todo ids strictly less than `nextId`. -/
 def TodoStore.WellFormed (s : TodoStore) : Prop :=
@@ -82,8 +83,8 @@ theorem delete_idempotent {s : TodoStore} {id : Nat} (h : s.get id = none) :
 
 /-! ## Tier 5: JSON extractors -/
 
-theorem getStr?_str (s : String) : JsonValue.getStr? (.str s) = some s := rfl
+theorem getStr?_str (s : String) : (Json.str s).getStr? = .ok s := rfl
 
-theorem getBool?_bool (b : Bool) : JsonValue.getBool? (.bool b) = some b := rfl
+theorem getBool?_bool (b : Bool) : (Json.bool b).getBool? = .ok b := rfl
 
 end LeanTodoServer

@@ -1,15 +1,14 @@
-import LeanTodoServer.Json
+import Lean.Data.Json
 
 namespace LeanTodoServer
+
+open Lean (Json ToJson FromJson toJson)
 
 structure Todo where
   id : Nat
   title : String
   completed : Bool
-  deriving Inhabited
-
-def Todo.toJson (t : Todo) : JsonValue :=
-  .obj #[("id", .num ↑t.id), ("title", .str t.title), ("completed", .bool t.completed)]
+  deriving Inhabited, ToJson, FromJson
 
 structure TodoStore where
   todos : Array Todo
